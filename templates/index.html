@@ -283,6 +283,9 @@
         <div class="btn-row">
           <button class="btn-action btn-primary" id="btn-start" disabled>▶ START Misión</button>
         </div>
+        <div class="btn-row">
+          <button class="btn-action btn-danger2" id="btn-reset-station">⟳ Reset Estación</button>
+        </div>
       </div>
     </div>
 
@@ -723,6 +726,19 @@ document.getElementById('btn-start').onclick = async () => {
     if (trailPolyline) { map.removeLayer(trailPolyline); trailPolyline = null; }
   } else {
     logLine('Error al enviar START: ' + data.error, 'err');
+  }
+};
+
+document.getElementById('btn-reset-station').onclick = async () => {
+  if (!confirm('¿Resetear la estación? Se borrarán los waypoints cargados.')) return;
+  const res = await fetch('/api/reset_station', {method:'POST'});
+  const data = await res.json();
+  if (data.ok) {
+    logLine('Estación reseteada — waypoints borrados', 'warn');
+    applyMissionState('idle');
+    document.getElementById('btn-start').disabled = true;
+  } else {
+    logLine('Error al resetear: ' + data.error, 'err');
   }
 };
 

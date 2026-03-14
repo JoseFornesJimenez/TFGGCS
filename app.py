@@ -270,6 +270,24 @@ def start_mission():
     return jsonify({'ok': ok})
 
 
+@app.route('/api/reset_station', methods=['POST'])
+def reset_station():
+    """Resetea la Estación via pulso DTR en el puerto serial."""
+    if not state['connected']:
+        return jsonify({'ok': False, 'error': 'No conectado'})
+    try:
+        ser = state['ser']
+        ser.dtr = False
+        time.sleep(0.1)
+        ser.dtr = True
+        state['mission_state'] = 'idle'
+        state['waypoints'] = []
+        socketio.emit('mission_state', {'state': 'idle'})
+        return jsonify({'ok': True})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
+
 @app.route('/api/parse_txt', methods=['POST'])
 def parse_txt():
     """Recibe un archivo TXT exportado y devuelve los waypoints parseados."""
