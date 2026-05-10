@@ -263,6 +263,11 @@
           <div class="label">Posición GPS</div>
           <div class="value" style="font-size:12px;" id="t-pos">Sin fix</div>
         </div>
+        <div class="tele-card wide" id="sensor-card" style="display:none">
+          <div class="label" id="sensor-label">Sensor</div>
+          <div class="value" id="t-sensor-value">—</div>
+          <div class="unit" id="sensor-unit"></div>
+        </div>
       </div>
     </div>
 
@@ -349,8 +354,23 @@ L.tileLayer.bing = function(opts) { return new L.TileLayer.Bing(opts); };
 </script>
 <script>
 // ──────────────────────────────────────────────
+//  Tipos de sensor auxiliar
+//  Para añadir un nuevo tipo en el futuro: solo añadir una entrada aquí.
+// ──────────────────────────────────────────────
+const SENSOR_TYPES = {
+  0: null,
+  1: { label: 'Humedad suelo', unit: '%', icon: '💧',
+       color: v => v > 60 ? 'var(--green)' : v > 30 ? 'var(--warn)' : 'var(--red)' },
+  2: { label: 'Temperatura',   unit: '°C', icon: '🌡️',
+       color: () => 'var(--text)' },
+  3: { label: 'Conductividad', unit: 'mS/cm', icon: '⚡',
+       color: () => 'var(--text)' },
+};
+
+// ──────────────────────────────────────────────
 //  Estado cliente
 // ──────────────────────────────────────────────
+let lastTelemetry = null;
 let waypoints = [];
 let waypointCounter = 1;
 let markers = [];
@@ -512,7 +532,8 @@ socket.on('serial_disconnected', () => {
 socket.on('serial_log', data => {
   const line = data.line;
   let cls = 'dim';
-  if (line.includes('TELEMETRIA') || line.includes('Posicion:') || line.includes('Bateria:')) cls = 'tele';
+  if (line.includes('TELEMETRIA') || line.includes('Posicion:') || line.includes('Bateria:') ||
+      line.includes('Sensor') || line.includes('HUMEDAD') || line.includes('Modulo')) cls = 'tele';
   else if (line.includes('Error') || line.includes('ERROR'))   cls = 'err';
   else if (line.includes('WARNING') || line.includes('Timeout')) cls = 'warn';
   else if (line.includes('OK') || line.includes('ACK') || line.includes('completa') || line.includes('enviados')) cls = 'ok';
@@ -565,6 +586,7 @@ function applyMissionState(s) {
 
 function applyTelemetry(t) {
   if (!t) return;
+  lastTelemetry = t;
 
   // Valores numéricos
   setText('t-sats', t.satellites ?? '—');
@@ -596,6 +618,21 @@ function applyTelemetry(t) {
     document.getElementById('hud-wp').textContent = `WP ${t.current_waypoint}/${waypoints.length || totalWps}`;
   }
 
+  // Sensor auxiliar
+  const sensorDef = SENSOR_TYPES[t.sensor_type] ?? null;
+  const sensorCard = document.getElementById('sensor-card');
+  if (sensorDef && t.sensor_value >= 0) {
+    sensorCard.style.display = '';
+    document.getElementById('sensor-label').textContent = sensorDef.icon + ' ' + sensorDef.label;
+    document.getElementById('sensor-unit').textContent  = sensorDef.unit;
+    const val = t.sensor_value.toFixed(1);
+    const valEl = document.getElementById('t-sensor-value');
+    valEl.textContent  = val;
+    valEl.style.color  = sensorDef.color(parseFloat(val));
+  } else {
+    sensorCard.style.display = 'none';
+  }
+
   // Timestamp
   const now = new Date();
   document.getElementById('last-tele').textContent =
@@ -603,12 +640,18 @@ function applyTelemetry(t) {
 }
 
 function updateRobotOnMap(lat, lon, heading) {
+  const sensorDef = SENSOR_TYPES[lastTelemetry?.sensor_type] ?? null;
+  const sensorInfo = (sensorDef && lastTelemetry?.sensor_value >= 0)
+    ? `<br>${sensorDef.icon} ${sensorDef.label}: <b>${lastTelemetry.sensor_value.toFixed(1)} ${sensorDef.unit}</b>`
+    : '';
+
   if (!robotMarker) {
     robotMarker = L.marker([lat, lon], { icon: robotIcon(heading), zIndexOffset:1000 }).addTo(map);
-    robotMarker.bindPopup('<b>Robot AgroMqueen</b>');
+    robotMarker.bindPopup(`<b>Robot AgroMqueen</b>${sensorInfo}`);
   } else {
     robotMarker.setLatLng([lat, lon]);
     robotMarker.setIcon(robotIcon(heading));
+    robotMarker.bindPopup(`<b>Robot AgroMqueen</b>${sensorInfo}`);
   }
 
   // Rastro

@@ -38,6 +38,9 @@ state = {
         'rssi': 0,
         'snr': 0.0,
         'battery': 0,
+        'sensor_type': 0,
+        'sensor_value': -1.0,
+        'sensor_name': '',
         'last_update': None,
     },
     'log': [],   # líneas de log recibidas del serial
@@ -48,12 +51,14 @@ MAX_LOG_LINES = 300
 # ─── Parseo de telemetría ────────────────────────────────────────────────────
 
 TELEMETRY_PATTERNS = {
-    'position':  re.compile(r'Posicion:\s*(-?\d+\.\d+),\s*(-?\d+\.\d+)'),
-    'satellites': re.compile(r'Satelites:\s*(\d+)\s*\|\s*GPS Fix:\s*(SI|NO)'),
-    'waypoint':  re.compile(r'Waypoint actual:\s*(\d+)\s*\|\s*Distancia:\s*(\d+\.?\d*)\s*m'),
-    'heading':   re.compile(r'Rumbo:\s*(-?\d+\.?\d*)'),
-    'rssi':      re.compile(r'RSSI:\s*(-?\d+)\s*dBm\s*\|\s*SNR:\s*(-?\d+\.?\d*)\s*dB'),
-    'battery':   re.compile(r'Bateria:\s*(\d+)%'),
+    'position':    re.compile(r'Posicion:\s*(-?\d+\.\d+),\s*(-?\d+\.\d+)'),
+    'satellites':  re.compile(r'Satelites:\s*(\d+)\s*\|\s*GPS Fix:\s*(SI|NO)'),
+    'waypoint':    re.compile(r'Waypoint actual:\s*(\d+)\s*\|\s*Distancia:\s*(\d+\.?\d*)\s*m'),
+    'heading':     re.compile(r'Rumbo:\s*(-?\d+\.?\d*)'),
+    'rssi':        re.compile(r'RSSI:\s*(-?\d+)\s*dBm\s*\|\s*SNR:\s*(-?\d+\.?\d*)\s*dB'),
+    'battery':     re.compile(r'Bateria:\s*(\d+)%'),
+    # Sensor auxiliar — coincide con: "Sensor [0x01] Humedad suelo: 67.0%"
+    'sensor':      re.compile(r'Sensor\s*\[0x([0-9A-Fa-f]{2})\]\s*([^:]+):\s*(-?\d+\.?\d*)'),
 }
 
 def parse_telemetry_line(line: str):
@@ -95,6 +100,13 @@ def parse_telemetry_line(line: str):
     m = TELEMETRY_PATTERNS['battery'].search(line)
     if m:
         t['battery'] = int(m.group(1))
+        changed = True
+
+    m = TELEMETRY_PATTERNS['sensor'].search(line)
+    if m:
+        t['sensor_type']  = int(m.group(1), 16)
+        t['sensor_name']  = m.group(2).strip()
+        t['sensor_value'] = float(m.group(3))
         changed = True
 
     if '======================================' in line and t['lat'] is not None:
