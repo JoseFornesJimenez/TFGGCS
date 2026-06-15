@@ -4,8 +4,8 @@ Estación de control terrestre (GCS) en web para el robot agrícola autónomo **
 
 Forma parte del Trabajo de Fin de Grado **AgroMqueen** junto con:
 
-- **[AgroMqueen (vehículo)](../Documents/AgroMqueen/)** — firmware del robot (Heltec WiFi LoRa 32 V3).
-- **[Estación Base](../Documents/Estacion-AgrooMqueen/)** — firmware de la pasarela LoRa (Heltec WiFi LoRa 32 V2).
+- **[AgroMqueen (vehículo)](https://github.com/JoseFornesJimenez/TFGAgrooMqueen)** — firmware del robot (Heltec WiFi LoRa 32 V3).
+- **[Estación Base](https://github.com/JoseFornesJimenez/TFGEstacionBase)** — firmware de la pasarela LoRa (Heltec WiFi LoRa 32 V2).
 - **GCS web (este repo)** — backend Flask + interfaz Leaflet.
 
 ## Arquitectura
